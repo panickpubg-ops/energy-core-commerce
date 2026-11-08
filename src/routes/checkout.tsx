@@ -80,11 +80,11 @@ function Checkout() {
             {pay === "card" && <p className="mt-3 text-sm text-muted-foreground">Card details are collected securely once online payments are switched on. Your order is reserved now.</p>}
             {(pay === "bank_transfer" || pay === "jazzcash") && (
               <div className="mt-3 space-y-3 rounded-lg border bg-card p-4 text-sm">
-                <p className="whitespace-pre-line">{pay === "jazzcash" ? s.config.payments.jazzcashInstructions || "JazzCash payment details will be shared with your order confirmation." : s.config.payments.bankInstructions || "Bank transfer details will be shared with your order confirmation."}</p>
+                <p className="whitespace-pre-line">{pay === "jazzcash" ? s.config.payments.jazzcashInstructions || "JazzCash payment details are not set yet. Please ask us on WhatsApp before paying." : s.config.payments.bankInstructions || "Bank transfer details are not set yet. Please ask us on WhatsApp before paying."}</p>
                 {whatsappConfirmationUrl(s.config.payments.whatsappNumber, `Hello, I am checking out with ${pay === "jazzcash" ? "JazzCash" : "bank transfer"}. Please share the payment details.`) && (
                   <Button asChild variant="outline" size="sm">
                     <a href={whatsappConfirmationUrl(s.config.payments.whatsappNumber, `Hello, I am checking out with ${pay === "jazzcash" ? "JazzCash" : "bank transfer"}. Please share the payment details.`) ?? undefined} target="_blank" rel="noopener noreferrer">
-                      <MessageCircle /> Ask about payment on WhatsApp
+                      <MessageCircle /> Ask for payment details on WhatsApp
                     </a>
                   </Button>
                 )}
