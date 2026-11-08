@@ -52,6 +52,10 @@ set value = value || '{"currency":"PKR"}'::jsonb
 where key = 'store';
 
 update public.store_settings
+set value = jsonb_set(value, '{announcement}', to_jsonb(replace(value->>'announcement', '$', 'Rs. ')))
+where key = 'home' and value->>'announcement' like '%$%';
+
+update public.store_settings
 set value = jsonb_set(
   jsonb_set(
     jsonb_set(
