@@ -7,6 +7,7 @@ const base = () => ({ ...seedState(), cart: [{ productId: "p8", qty: 1 }] }); //
 describe("checkout totals", () => {
   it("displays existing amounts as PKR without converting them", () => {
     expect(money(129)).toBe("Rs. 129");
+    expect(money(34.9)).toBe("Rs. 34.9");
   });
   it("charges flat Rs. 15 shipping under the Rs. 250 threshold", () => {
     expect(computeTotals(base()).shipping).toBe(15);

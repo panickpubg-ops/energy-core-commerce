@@ -92,7 +92,7 @@ function Checkout() {
             )}
             {pay === "cod" && <p className="mt-3 text-sm text-muted-foreground">Pay the courier when your order arrives.</p>}
             {pay === "invoice" && <p className="mt-3 text-sm text-muted-foreground">{s.config.payments.invoiceTerms}</p>}
-            {s.config.payments.testMode && <p className="mt-3 text-xs text-muted-foreground">Test mode — no real charge is made.</p>}
+            {pay === "card" && s.config.payments.testMode && <p className="mt-3 text-xs text-muted-foreground">Test mode — no real card charge is made.</p>}
           </section>
         </div>
         <aside className="h-fit rounded-3xl border bg-card p-6 lg:sticky lg:top-32">

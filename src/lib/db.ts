@@ -437,5 +437,5 @@ export function useSession() {
   return useDb((s) => s.me);
 }
 
-export const money = (n: number) => `Rs. ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n)}`;
+export const money = (n: number) => `Rs. ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 }).format(n)}`;
 export const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
