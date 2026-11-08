@@ -39,6 +39,7 @@ create policy "staff manage posts" on public.blog_posts for all to authenticated
 
 -- ---------- EXTRA SETTINGS (brand, payments, seo) ----------
 -- Only non-secret values belong here: this table is publicly readable.
+-- Transfer instructions are intentionally blank until the store owner adds account details.
 insert into public.store_settings (key, value) values
   ('brand',    '{"logo_url":"","tagline":"Lithium energy, engineered.","address":"","hours":"Mon–Fri, 9am–6pm"}'),
   ('payments', '{"test_mode":true,"methods":{"card":false,"jazzcash":true,"bank_transfer":true,"cod":false,"invoice":false},"bank_instructions":"","jazzcash_instructions":"","whatsapp_number":"+923164529515","invoice_terms":"Net 30 for approved business accounts."}'),
@@ -49,6 +50,10 @@ on conflict (key) do nothing;
 update public.store_settings
 set value = value || '{"currency":"PKR"}'::jsonb
 where key = 'store';
+
+update public.store_settings
+set value = jsonb_set(value, '{announcement}', to_jsonb(replace(value->>'announcement', '$', 'Rs. ')))
+where key = 'home' and value->>'announcement' like '%$%';
 
 update public.store_settings
 set value = jsonb_set(

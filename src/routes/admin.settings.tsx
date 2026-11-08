@@ -56,7 +56,7 @@ function Settings() {
         <Panel title="Shipping & tax" description="Used by checkout to calculate totals.">
           <div className="grid gap-3 sm:grid-cols-2">
             <TextInput label="Tax rate (%)" type="number" step="0.01" value={st.taxRate} onChange={(e) => setSt({ ...st, taxRate: +e.target.value })} />
-            <TextInput label="Currency" value={st.currency} onChange={(e) => setSt({ ...st, currency: e.target.value.toUpperCase() })} />
+            <TextInput label="Store currency" value="PKR" disabled hint="Catalog prices are displayed in Pakistani rupees; existing amounts are unchanged." />
             <TextInput label="Flat shipping ($)" type="number" value={st.flatShipping} onChange={(e) => setSt({ ...st, flatShipping: +e.target.value })} />
             <TextInput label="Free shipping over ($)" type="number" value={st.freeShippingThreshold} onChange={(e) => setSt({ ...st, freeShippingThreshold: +e.target.value })} />
           </div>

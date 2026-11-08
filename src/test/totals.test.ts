@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { computeTotals } from "@/lib/db";
+import { computeTotals, money } from "@/lib/db";
 import { seedState } from "@/lib/seed";
 
 const base = () => ({ ...seedState(), cart: [{ productId: "p8", qty: 1 }] }); // Rs. 129 charger
 
 describe("checkout totals", () => {
+  it("displays existing amounts as PKR without converting them", () => {
+    expect(money(129)).toBe("Rs. 129");
+    expect(money(34.9)).toBe("Rs. 34.9");
+  });
   it("charges flat Rs. 15 shipping under the Rs. 250 threshold", () => {
     expect(computeTotals(base()).shipping).toBe(15);
   });

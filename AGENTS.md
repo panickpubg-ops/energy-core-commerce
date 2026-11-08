@@ -20,3 +20,4 @@
 - Blog content is Markdown rendered by src/lib/markdown.ts, which escapes all HTML first — never render post content with another unescaped renderer.
 - Growth features (wholesale requests, email leads, BUNDLE10/WELCOME50 codes) live in supabase/growth-upgrade.sql (also appended to schema.sql); bundle/lead discounts are real coupons so place_order still enforces pricing server-side.
 - Battery sizing math lives in pure src/lib/sizing.ts with tests — keep the calculator page free of formulas.
+- Keep WhatsApp click-to-chat URL construction in src/lib/payment-links.ts so number normalization and message encoding stay consistent.

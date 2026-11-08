@@ -110,7 +110,7 @@ async function loadCatalog() {
     products: (prods.data ?? []).map(mapProduct),
     config: configFromRows(settings.data ?? [], s.config),
     reviews: (revs.data ?? []).map(mapReview),
-    settings: store ? { storeName: store.store_name, supportEmail: store.support_email, supportPhone: store.support_phone, currency: store.currency || "PKR", taxRate: Number(store.tax_rate), freeShippingThreshold: Number(store.free_shipping_threshold), flatShipping: Number(store.flat_shipping) } : s.settings,
+    settings: store ? { storeName: store.store_name, supportEmail: store.support_email, supportPhone: store.support_phone, currency: "PKR", taxRate: Number(store.tax_rate), freeShippingThreshold: Number(store.free_shipping_threshold), flatShipping: Number(store.flat_shipping) } : { ...s.settings, currency: "PKR" },
     home: home ? { heroEyebrow: home.hero_eyebrow, heroTitle: home.hero_title, heroSubtitle: home.hero_subtitle, heroCta: home.hero_cta, announcement: home.announcement } : s.home,
   }));
   // Fill category images from their first product when none is set.
@@ -317,7 +317,7 @@ export const actions = {
   // admin: settings
   async saveStoreSettings(st: StoreSettings, home: HomeContent) {
     must(await supabase.from("store_settings").upsert([
-      { key: "store", value: { store_name: st.storeName, support_email: st.supportEmail, support_phone: st.supportPhone, currency: st.currency, tax_rate: st.taxRate, free_shipping_threshold: st.freeShippingThreshold, flat_shipping: st.flatShipping } },
+      { key: "store", value: { store_name: st.storeName, support_email: st.supportEmail, support_phone: st.supportPhone, currency: "PKR", tax_rate: st.taxRate, free_shipping_threshold: st.freeShippingThreshold, flat_shipping: st.flatShipping } },
       { key: "home", value: { hero_eyebrow: home.heroEyebrow, hero_title: home.heroTitle, hero_subtitle: home.heroSubtitle, hero_cta: home.heroCta, announcement: home.announcement } },
     ]));
     await loadCatalog();
@@ -437,5 +437,5 @@ export function useSession() {
   return useDb((s) => s.me);
 }
 
-export const money = (n: number) => `Rs. ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(n)}`;
+export const money = (n: number) => `Rs. ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 }).format(n)}`;
 export const fmtDate = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });

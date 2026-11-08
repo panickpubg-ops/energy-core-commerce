@@ -29,8 +29,8 @@ function Payments() {
           <Panel title="Mode">
             <Toggle label="Test mode" description="Checkout shows a test-mode notice. Turn off once a live card provider is connected." checked={p.testMode} onChange={(v) => setP({ ...p, testMode: v })} />
           </Panel>
-          <Panel title="Card provider" description="Online card charges need a payment provider (Stripe or Paddle).">
-            <p className="text-sm text-muted-foreground">Card orders are currently recorded as <b>unpaid</b> until a provider is connected. Ask in chat to connect Stripe and orders will be charged and marked paid automatically.</p>
+          <Panel title="Online card payments" description="Card orders require a connected online payment provider before they can be charged.">
+            <p className="text-sm text-muted-foreground">Card orders are recorded as <b>unpaid</b> until a provider is connected. You can disable cards above and accept JazzCash or bank transfer instead.</p>
           </Panel>
           <Panel title="Payment transfer details" description="These details are shown to customers after they choose a payment method. Add only account information you want customers to see.">
             <div className="space-y-4">
