@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { actions, useDb } from "@/lib/db";
 import { PAYMENT_METHODS } from "@/lib/site-config";
-import { AdminPage, Btn, Panel, TextArea, Toggle, safe } from "@/components/admin/kit";
+import { AdminPage, Btn, Panel, TextArea, TextInput, Toggle, safe } from "@/components/admin/kit";
 
 export const Route = createFileRoute("/admin/payments")({
   head: () => ({ meta: [{ title: "Payments — Voltarc Admin" }, { name: "robots", content: "noindex" }] }),

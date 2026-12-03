@@ -1,4 +1,4 @@
-import type { PaymentMethodKey, SiteConfig } from "./types";
+import type { PaymentMethodKey, SiteConfig, StoreSettings } from "./types";
 
 export const PAYMENT_METHODS: { key: PaymentMethodKey; label: string; description: string }[] = [
   { key: "card", label: "Credit / debit card", description: "Online card payment. Needs a payment provider connected before live charges." },
@@ -30,6 +30,25 @@ export const configToRows = (c: SiteConfig) => ({
   payments: { test_mode: c.payments.testMode, methods: c.payments.methods, bank_instructions: c.payments.bankInstructions, jazzcash_instructions: c.payments.jazzcashInstructions, whatsapp_number: c.payments.whatsappNumber, invoice_terms: c.payments.invoiceTerms },
   seo: { title_suffix: c.seo.titleSuffix, default_description: c.seo.defaultDescription, og_image: c.seo.ogImage, ga4_id: c.seo.ga4Id, gtm_id: c.seo.gtmId, meta_pixel_id: c.seo.metaPixelId, allow_indexing: c.seo.allowIndexing },
 });
+
+const finiteSetting = (value: unknown, fallback: number) => {
+  if (value === null || value === undefined || value === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+};
+
+export function storeSettingsFromRow(value: Record<string, unknown> | null | undefined, base: StoreSettings): StoreSettings {
+  if (!value) return { ...base, currency: "PKR" };
+  return {
+    storeName: typeof value.store_name === "string" ? value.store_name : base.storeName,
+    supportEmail: typeof value.support_email === "string" ? value.support_email : base.supportEmail,
+    supportPhone: typeof value.support_phone === "string" ? value.support_phone : base.supportPhone,
+    currency: "PKR",
+    taxRate: finiteSetting(value.tax_rate, base.taxRate),
+    freeShippingThreshold: finiteSetting(value.free_shipping_threshold, base.freeShippingThreshold),
+    flatShipping: finiteSetting(value.flat_shipping, base.flatShipping),
+  };
+}
 
 /** Only allow well-formed tracking IDs so nothing else can be injected into the page. */
 export const validTrackingId = {

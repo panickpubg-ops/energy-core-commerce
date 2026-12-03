@@ -8,7 +8,7 @@ import { useRef, useSyncExternalStore } from "react";
 import { supabase } from "./supabase";
 import { seedState } from "./seed";
 import type { AppRole, BlogPost, Category, Coupon, DbState, HomeContent, InventoryMovement, Order, OrderStatus, PaymentMethodKey, PaymentStatus, Product, Review, SiteConfig, StoreSettings, User } from "./types";
-import { configFromRows, configToRows } from "./site-config";
+import { configFromRows, configToRows, storeSettingsFromRow } from "./site-config";
 
 const CART_KEY = "voltarc-cart-v2";
 const DEFAULTS = seedState();
@@ -110,7 +110,7 @@ async function loadCatalog() {
     products: (prods.data ?? []).map(mapProduct),
     config: configFromRows(settings.data ?? [], s.config),
     reviews: (revs.data ?? []).map(mapReview),
-    settings: store ? { storeName: store.store_name, supportEmail: store.support_email, supportPhone: store.support_phone, currency: "PKR", taxRate: Number(store.tax_rate), freeShippingThreshold: Number(store.free_shipping_threshold), flatShipping: Number(store.flat_shipping) } : { ...s.settings, currency: "PKR" },
+    settings: storeSettingsFromRow(store, s.settings),
     home: home ? { heroEyebrow: home.hero_eyebrow, heroTitle: home.hero_title, heroSubtitle: home.hero_subtitle, heroCta: home.hero_cta, announcement: home.announcement } : s.home,
   }));
   // Fill category images from their first product when none is set.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CONFIG, PAYMENT_METHODS, configFromRows, configToRows } from "@/lib/site-config";
+import { DEFAULT_CONFIG, PAYMENT_METHODS, configFromRows, configToRows, storeSettingsFromRow } from "@/lib/site-config";
+import { seedState } from "@/lib/seed";
 
 describe("Pakistan payment configuration", () => {
   it("offers JazzCash and bank transfer with the chosen WhatsApp contact", () => {
@@ -24,5 +25,13 @@ describe("Pakistan payment configuration", () => {
     expect(restored.payments.jazzcashInstructions).toBe("JazzCash account 0316-0000000");
     expect(restored.payments.bankInstructions).toBe("Bank account title: Voltarc");
     expect(restored.payments.whatsappNumber).toBe("+923164529515");
+  });
+
+  it("keeps existing numeric settings when an older store row omits shipping fields", () => {
+    const settings = storeSettingsFromRow({ store_name: "Volterra", tax_rate: 0 }, seedState().settings);
+    expect(settings.currency).toBe("PKR");
+    expect(settings.taxRate).toBe(0);
+    expect(settings.flatShipping).toBe(15);
+    expect(settings.freeShippingThreshold).toBe(250);
   });
 });
