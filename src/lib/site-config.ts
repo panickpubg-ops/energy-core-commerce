@@ -40,13 +40,13 @@ const finiteSetting = (value: unknown, fallback: number) => {
 export function storeSettingsFromRow(value: Record<string, unknown> | null | undefined, base: StoreSettings): StoreSettings {
   if (!value) return { ...base, currency: "PKR" };
   return {
-    storeName: typeof value.store_name === "string" ? value.store_name : base.storeName,
-    supportEmail: typeof value.support_email === "string" ? value.support_email : base.supportEmail,
-    supportPhone: typeof value.support_phone === "string" ? value.support_phone : base.supportPhone,
+    storeName: typeof value["store_name"] === "string" ? value["store_name"] : base.storeName,
+    supportEmail: typeof value["support_email"] === "string" ? value["support_email"] : base.supportEmail,
+    supportPhone: typeof value["support_phone"] === "string" ? value["support_phone"] : base.supportPhone,
     currency: "PKR",
-    taxRate: finiteSetting(value.tax_rate, base.taxRate),
-    freeShippingThreshold: finiteSetting(value.free_shipping_threshold, base.freeShippingThreshold),
-    flatShipping: finiteSetting(value.flat_shipping, base.flatShipping),
+    taxRate: finiteSetting(value["tax_rate"], base.taxRate),
+    freeShippingThreshold: finiteSetting(value["free_shipping_threshold"], base.freeShippingThreshold),
+    flatShipping: finiteSetting(value["flat_shipping"], base.flatShipping),
   };
 }
 
