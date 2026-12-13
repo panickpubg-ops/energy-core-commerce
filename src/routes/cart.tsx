@@ -3,7 +3,7 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import { actions, computeTotals, money, useDb } from "@/lib/db";
 
 export const Route = createFileRoute("/cart")({
-  head: () => ({ meta: [{ title: "Your cart — Voltarc" }, { name: "description", content: "Review items in your Voltarc cart." }, { property: "og:title", content: "Cart — Voltarc" }, { property: "og:description", content: "Your Voltarc cart." }] }),
+  head: () => ({ meta: [{ title: "Your cart — Voltarc" }, { name: "description", content: "Review items in your Voltarc cart." }, { property: "og:title", content: "Cart — Voltarc" }, { property: "og:description", content: "Your Voltarc cart and order estimate." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Cart,
 });
 

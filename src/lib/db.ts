@@ -16,6 +16,7 @@ const EMPTY: DbState = {
   ...DEFAULTS,
   categories: [], products: [], reviews: [], users: [], orders: [], coupons: [], blogPosts: [], roles: {}, movements: [],
   cart: [], wishlist: [], sessionUserId: null, me: null, loaded: false, backendError: null,
+  sessionReady: false,
 };
 let state: DbState = EMPTY;
 const listeners = new Set<() => void>();
@@ -125,7 +126,7 @@ async function loadBlog() {
 
 async function loadUser(userId: string | null) {
   if (!userId) {
-    set(() => ({ sessionUserId: null, me: null, orders: [], wishlist: [], users: [], coupons: [] }));
+    set(() => ({ sessionUserId: null, me: null, orders: [], wishlist: [], users: [], coupons: [], sessionReady: true }));
     return;
   }
   const [{ data: profile }, { data: roles }, { data: auth }] = await Promise.all([
@@ -135,7 +136,7 @@ async function loadUser(userId: string | null) {
   ]);
   const isAdmin = (roles ?? []).some((r: any) => r.role === "admin" || r.role === "staff");
   const me: User = { id: userId, email: profile?.email ?? auth.user?.email ?? "", name: profile?.full_name || auth.user?.email?.split("@")[0] || "Customer", role: isAdmin ? "admin" : "customer", phone: profile?.phone ?? undefined, createdAt: profile?.created_at ?? new Date().toISOString() };
-  set(() => ({ sessionUserId: userId, me }));
+  set(() => ({ sessionUserId: userId, me, sessionReady: true }));
   await Promise.all([loadOrders(), loadWishlist(), isAdmin ? loadAdminData() : Promise.resolve()]);
 }
 
@@ -176,7 +177,7 @@ export function hydrateDb() {
     if (Array.isArray(cart)) set(() => ({ cart }));
   } catch { /* ignore */ }
   void loadCatalog();
-  supabase.auth.getSession().then(({ data }) => loadUser(data.session?.user.id ?? null));
+  supabase.auth.getSession().then(({ data }) => loadUser(data.session?.user.id ?? null)).catch(() => loadUser(null));
   supabase.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
       if ((session?.user.id ?? null) !== state.sessionUserId) void loadUser(session?.user.id ?? null);
@@ -280,6 +281,7 @@ export const actions = {
     return coupon;
   },
   async placeOrder(input: { email: string; address: Order["shippingAddress"]; couponCode?: string | undefined; paymentMethod?: PaymentMethodKey | undefined }) {
+    if (!state.sessionUserId) throw new Error("Sign in to place an order");
     const items = state.cart.map((l) => ({ product_id: l.productId, qty: l.qty }));
     if (!items.length) throw new Error("Your cart is empty");
     const base = { _email: input.email, _items: items, _address: input.address, _coupon: input.couponCode ?? null };
@@ -291,8 +293,9 @@ export const actions = {
     if (state.sessionUserId) void loadOrders();
     return { number: row.number as string, email: row.email as string };
   },
-  async trackOrder(number: string, email: string) {
-    const rows = must<any[]>(await supabase.rpc("track_order", { _number: number, _email: email }));
+  async trackOrder(number: string) {
+    if (!state.sessionUserId) throw new Error("Sign in to track an order");
+    const rows = must<any[]>(await supabase.rpc("track_order", { _number: number }));
     const r = rows?.[0];
     if (!r) return null;
     return { number: r.number as string, status: r.status as OrderStatus, total: Number(r.total), carrier: r.carrier as string | null, trackingNumber: r.tracking_number as string | null, timeline: (r.events ?? []) as { status: OrderStatus; at: string }[] };

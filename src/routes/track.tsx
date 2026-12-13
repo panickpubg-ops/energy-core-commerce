@@ -6,44 +6,59 @@ import { OrderTimeline } from "@/components/site/OrderStatus";
 import { Button } from "@/components/ui/button";
 import { MessageCircle } from "lucide-react";
 import { whatsappConfirmationUrl } from "@/lib/payment-links";
+import { canUseSignedInOrderFlow } from "@/lib/order-access";
+import { Link } from "@tanstack/react-router";
+import { useSession } from "@/lib/db";
 import type { Order } from "@/lib/types";
 
-type S = { number?: string | undefined; email?: string | undefined; placed?: boolean | undefined };
+type S = { number?: string | undefined; placed?: boolean | undefined };
 type Tracked = NonNullable<Awaited<ReturnType<typeof actions.trackOrder>>>;
 
 export const Route = createFileRoute("/track")({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  validateSearch: (s: any): S => ({ number: s.number as string | undefined, email: s.email as string | undefined, placed: s.placed ? true : undefined }),
-  head: () => ({ meta: [{ title: "Track your order — Voltarc" }, { name: "description", content: "Track a Voltarc order with your order number and email." }, { property: "og:title", content: "Track order — Voltarc" }, { property: "og:description", content: "Order tracking." }] }),
+  validateSearch: (s: any): S => ({ number: typeof s.number === "string" ? s.number : undefined, placed: s.placed ? true : undefined }),
+  head: () => ({ meta: [{ title: "Track your order — Voltarc" }, { name: "description", content: "View your order progress and shipment updates in your Voltarc account." }, { property: "og:title", content: "Track order — Voltarc" }, { property: "og:description", content: "View your Voltarc order progress and shipment updates." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: T,
 });
 
 function T() {
   const s = Route.useSearch();
-  const whatsappNumber = useDb((state) => state.config.payments.whatsappNumber);
-  const [q, setQ] = useState({ number: s.number ?? "", email: s.email ?? "" });
+  const { whatsappNumber, sessionReady } = useDb((state) => ({ whatsappNumber: state.config.payments.whatsappNumber, sessionReady: state.sessionReady }));
+  const user = useSession();
+  const [number, setNumber] = useState(s.number ?? "");
   const [res, setRes] = useState<Tracked | null | "none">(null);
   const [busy, setBusy] = useState(false);
 
   const lookup = async () => {
-    if (!q.number || !q.email) return;
+    if (!canUseSignedInOrderFlow(user?.id) || !number.trim()) return;
     setBusy(true);
-    try { setRes((await actions.trackOrder(q.number.trim(), q.email.trim())) ?? "none"); }
+    try { setRes((await actions.trackOrder(number.trim())) ?? "none"); }
     catch { setRes("none"); }
     finally { setBusy(false); }
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (s.number && s.email) void lookup(); }, []);
+  useEffect(() => { if (sessionReady && user && s.number) void lookup(); }, [sessionReady, user?.id, s.number]);
+
+  if (!sessionReady) return <div className="mx-auto max-w-3xl px-4 py-12"><p className="text-sm text-muted-foreground">Checking your account…</p></div>;
+
+  if (!canUseSignedInOrderFlow(user?.id)) {
+    const signInSearch = { redirect: "/track" as const, ...(s.number ? { number: s.number } : {}), ...(s.placed ? { placed: true } : {}) };
+    return (
+      <div className="mx-auto max-w-xl px-4 py-20 text-center">
+        <PageTitle title="Sign in to track your order">Order progress and shipping details are available to the account that placed the order.</PageTitle>
+        <Button asChild className="mt-8"><Link to="/auth" search={signInSearch}>Sign in or create an account</Link></Button>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       <PageTitle title={s.placed ? "Thank you — order confirmed" : "Track your order"}>
-        {s.placed && "We've emailed your receipt. Keep your order number handy to check progress here anytime."}
+        {s.placed && `Order ${s.number ?? ""} has been placed. You can check its progress here anytime.`}
       </PageTitle>
-      <form onSubmit={(e) => { e.preventDefault(); void lookup(); }} className="mt-8 grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]">
-        <Field label="Order number" value={q.number} onChange={(e) => setQ({ ...q, number: e.target.value })} placeholder="VA-10500" />
-        <Field label="Email" type="email" value={q.email} onChange={(e) => setQ({ ...q, email: e.target.value })} />
-        <button disabled={busy} className="rounded-xl bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-50">{busy ? "Checking…" : "Track"}</button>
+      <form onSubmit={(e) => { e.preventDefault(); void lookup(); }} className="mt-8 grid items-end gap-4 sm:grid-cols-[1fr_auto]">
+        <Field label="Order number" value={number} onChange={(e) => setNumber(e.target.value)} placeholder="VA-10500" />
+        <Button disabled={busy}>{busy ? "Checking…" : "Track"}</Button>
       </form>
       {res === "none" && <p className="mt-6 text-sm text-destructive">We couldn't find an order with that number and email.</p>}
       {res && res !== "none" && (

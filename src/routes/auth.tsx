@@ -6,13 +6,19 @@ import { IMAGES } from "@/lib/seed";
 import { Field } from "@/components/site/Field";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({ meta: [{ title: "Sign in — Voltarc" }, { name: "description", content: "Sign in or create your Voltarc account." }, { property: "og:title", content: "Sign in — Voltarc" }, { property: "og:description", content: "Access your Voltarc account." }] }),
+  validateSearch: (s: Record<string, unknown>) => ({
+    redirect: s["redirect"] === "/checkout" || s["redirect"] === "/track" ? s["redirect"] : undefined,
+    number: typeof s["number"] === "string" ? s["number"] : undefined,
+    placed: s["placed"] === true || s["placed"] === "true" ? true : undefined,
+  }),
+  head: () => ({ meta: [{ title: "Sign in — Voltarc" }, { name: "description", content: "Sign in or create your Voltarc account." }, { property: "og:title", content: "Sign in — Voltarc" }, { property: "og:description", content: "Access your Voltarc account." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Auth,
 });
 
 function Auth() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const navigate = useNavigate();
+  const returnTo = Route.useSearch();
   const [busy, setBusy] = useState(false);
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -28,7 +34,9 @@ function Auth() {
         return;
       }
       toast.success(`Welcome, ${u.name.split(" ")[0]}`);
-      navigate({ to: u.role === "admin" ? "/admin" : "/account" });
+      if (returnTo.redirect === "/checkout") navigate({ to: "/checkout" });
+      else if (returnTo.redirect === "/track") navigate({ to: "/track", search: { ...(returnTo.number ? { number: returnTo.number } : {}), ...(returnTo.placed ? { placed: true } : {}) } });
+      else navigate({ to: u.role === "admin" ? "/admin" : "/account" });
     } catch (err) {
       toast.error((err as Error).message);
     } finally {

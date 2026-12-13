@@ -89,4 +89,22 @@ begin
   update public.orders set payment_method = _payment_method where id = o.id returning * into o;
   return o;
 end $$;
-grant execute on function public.place_order_v2(text, jsonb, jsonb, text, text) to anon, authenticated;
+revoke execute on function public.place_order_v2(text, jsonb, jsonb, text, text) from public, anon;
+grant execute on function public.place_order_v2(text, jsonb, jsonb, text, text) to authenticated;
+
+-- ---------- ACCOUNT-ONLY ORDER ACCESS ----------
+-- Existing installs may still have the former guest order-number + email RPC.
+drop function if exists public.track_order(text, text);
+create or replace function public.track_order(_number text)
+returns table (number text, status public.order_status, total numeric, carrier text, tracking_number text, created_at timestamptz, events jsonb)
+language sql stable security definer set search_path = public as $$
+  select o.number, o.status, o.total, o.carrier, o.tracking_number, o.created_at,
+    coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'at', e.created_at) order by e.created_at) from public.order_events e where e.order_id = o.id), '[]')
+  from public.orders o where o.number = _number and o.user_id = auth.uid()
+$$;
+revoke execute on function public.track_order(text) from public, anon;
+grant execute on function public.track_order(text) to authenticated;
+
+-- Orders must be created by an account; price and stock checks stay in the SQL RPC.
+revoke execute on function public.place_order(text, jsonb, jsonb, text) from public, anon;
+grant execute on function public.place_order(text, jsonb, jsonb, text) to authenticated;

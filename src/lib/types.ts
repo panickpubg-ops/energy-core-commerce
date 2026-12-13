@@ -157,6 +157,7 @@ export interface DbState {
   wishlist: string[];
   sessionUserId: string | null;
   me: User | null;
+  sessionReady: boolean;
   loaded: boolean;
   backendError: string | null;
 }

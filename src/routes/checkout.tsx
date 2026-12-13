@@ -7,16 +7,18 @@ import { Field } from "@/components/site/Field";
 import { Button } from "@/components/ui/button";
 import { PAYMENT_METHODS } from "@/lib/site-config";
 import { whatsappConfirmationUrl } from "@/lib/payment-links";
+import { canUseSignedInOrderFlow } from "@/lib/order-access";
 import type { PaymentMethodKey } from "@/lib/types";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => ({ meta: [{ title: "Secure checkout — Voltarc" }, { name: "description", content: "Complete your Voltarc order." }, { property: "og:title", content: "Checkout — Voltarc" }, { property: "og:description", content: "Secure checkout." }] }),
+  head: () => ({ meta: [{ title: "Secure checkout — Voltarc" }, { name: "description", content: "Complete your Voltarc order." }, { property: "og:title", content: "Checkout — Voltarc" }, { property: "og:description", content: "Secure checkout for your Voltarc order." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Checkout,
 });
 
 function Checkout() {
   const s = useDb((x) => x);
   const user = useSession();
+  const sessionReady = useDb((x) => x.sessionReady);
   const navigate = useNavigate();
   const [code, setCode] = useState<string>("");
   const [applied, setApplied] = useState<string | undefined>(undefined);
@@ -28,6 +30,17 @@ function Checkout() {
 
   if (!t.lines.length)
     return <div className="py-24 text-center"><p>Your cart is empty.</p><Link to="/shop" className="mt-4 inline-block underline">Shop</Link></div>;
+
+  if (!sessionReady) return <div className="mx-auto max-w-6xl px-4 py-12"><p className="text-sm text-muted-foreground">Checking your account…</p></div>;
+
+  if (!canUseSignedInOrderFlow(user?.id))
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-20 text-center">
+        <h1 className="text-3xl font-semibold">Sign in to checkout</h1>
+        <p className="mt-3 text-muted-foreground">Your cart will be waiting when you return. An account keeps order and shipment updates private.</p>
+        <Button asChild className="mt-8"><Link to="/auth" search={{ redirect: "/checkout" }}>Sign in or create an account</Link></Button>
+      </div>
+    );
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -42,7 +55,7 @@ function Checkout() {
         address: { name: g("name"), line1: g("line1"), city: g("city"), region: g("region"), postal: g("postal"), country: g("country") },
       });
       toast.success(`Order ${order.number} confirmed`);
-      navigate({ to: "/track", search: { number: order.number, email: order.email, placed: true } });
+      navigate({ to: "/track", search: { number: order.number, placed: true } });
     } catch (err) {
       toast.error((err as Error).message);
       setBusy(false);

@@ -98,6 +98,7 @@ export const seedState = (): DbState => ({
   wishlist: [],
   sessionUserId: null,
   me: null,
+  sessionReady: true,
   loaded: true,
   backendError: null,
 });

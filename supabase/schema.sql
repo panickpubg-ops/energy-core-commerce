@@ -313,6 +313,7 @@ declare
   o public.orders; it jsonb; p record; sub numeric := 0; disc numeric := 0; ship numeric; taxv numeric; c record;
   s jsonb := (select value from public.store_settings where key = 'store');
 begin
+  if auth.uid() is null then raise exception 'Sign in required to place an order'; end if;
   if jsonb_array_length(_items) = 0 then raise exception 'Cart is empty'; end if;
   for it in select * from jsonb_array_elements(_items) loop
     select pr.id, pr.price, i.stock into p from public.products pr join public.inventory i on i.product_id = pr.id
@@ -341,17 +342,20 @@ begin
   end loop;
   return o;
 end $$;
-grant execute on function public.place_order(text, jsonb, jsonb, text) to anon, authenticated;
+revoke execute on function public.place_order(text, jsonb, jsonb, text) from public, anon;
+grant execute on function public.place_order(text, jsonb, jsonb, text) to authenticated;
 
--- Guest order tracking by number + email
-create or replace function public.track_order(_number text, _email text)
+-- Account-only order tracking; never accept an email as proof of order ownership.
+drop function if exists public.track_order(text, text);
+create or replace function public.track_order(_number text)
 returns table (number text, status public.order_status, total numeric, carrier text, tracking_number text, created_at timestamptz, events jsonb)
 language sql stable security definer set search_path = public as $$
   select o.number, o.status, o.total, o.carrier, o.tracking_number, o.created_at,
     coalesce((select jsonb_agg(jsonb_build_object('status', e.status, 'at', e.created_at) order by e.created_at) from public.order_events e where e.order_id = o.id), '[]')
-  from public.orders o where o.number = _number and lower(o.email) = lower(_email)
+  from public.orders o where o.number = _number and o.user_id = auth.uid()
 $$;
-grant execute on function public.track_order(text, text) to anon, authenticated;
+revoke execute on function public.track_order(text) from public, anon;
+grant execute on function public.track_order(text) to authenticated;
 
 -- =====================================================================
 -- REVIEWS & WISHLIST
@@ -518,7 +522,8 @@ begin
   update public.orders set payment_method = _payment_method where id = o.id returning * into o;
   return o;
 end $$;
-grant execute on function public.place_order_v2(text, jsonb, jsonb, text, text) to anon, authenticated;
+revoke execute on function public.place_order_v2(text, jsonb, jsonb, text, text) from public, anon;
+grant execute on function public.place_order_v2(text, jsonb, jsonb, text, text) to authenticated;
 -- =====================================================================
 -- Voltarc Energy — growth upgrade (wholesale requests, email leads, offer codes)
 -- Run ONCE in Supabase Dashboard → SQL Editor, after schema.sql. Safe to re-run.
